@@ -139,9 +139,10 @@ layouts reference the tab kind and address; do not rename them in passing.
 ## DSH compatibility
 
 - `engines.dsh` is the compatibility contract: currently
-  `>=0.2.1-rc.2 <0.3.0-0`. Do not widen or narrow it without testing the target
-  DSH and updating ADR-0006.
-- Client APIs in 0.2.x are pre-1.0. Treat new service, slot, and DOM assumptions as
+  `>=0.2.1-rc.2 <0.4.0-0`, verified against `0.2.1-rc.2` and `0.3.0-rc.1`. Do not
+  widen or narrow it without testing the target DSH and recording the decision in a
+  new ADR; ADR-0008 supersedes ADR-0006.
+- Client APIs in 0.x are pre-1.0. Treat new service, slot, and DOM assumptions as
   compatibility surface, not as stable public API.
 - When DSH changes, the fix belongs in `src/client/dsh.ts` and/or
   `src/client/selection.ts`, with tests. Do not spread `any`/casts through

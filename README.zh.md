@@ -65,9 +65,10 @@ dsh plugin --profile web add link:"$PWD"
 
 ## 兼容性
 
-- DSH `>=0.2.1-rc.2 <0.3.0-0`（`engines.dsh`）。
+- DSH `>=0.2.1-rc.2 <0.4.0-0`（`engines.dsh`，已在 `0.2.1-rc.2` 与 `0.3.0-rc.1`
+  上验证）。
 - Node `^22.19.0 || >=24.0.0`。
-- React 18 来自 DSH Web 的模块表，不会被打包进插件。
+- React 19 来自 DSH Web 的模块表，不会被打包进插件。
 
 ## 开发
 
