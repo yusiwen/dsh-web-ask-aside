@@ -3,11 +3,18 @@
  *
  * This is the deliberate adapter layer: the plugin depends on public Client
  * extension points, and this file is the only place that spells their shapes.
- * When a DSH 0.2.x client API changes, update this file and its tests instead
- * of hunting through components.
+ * The shapes were verified against DSH 0.3.0-rc.1: session references are
+ * source-labelled, resources are typed by a declared protocol, and slot copy is
+ * typed by a declared locale namespace. The declaration merges at the bottom
+ * register those plugin-owned identities through the public `/client` entries,
+ * which is the documented 0.3.x extension path.
  */
 import type { ComponentType } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
+import type { SessionReferenceSource, SessionRetainFacet } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { DraftInitializationOptions } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type { ResourceProtocol } from '@deepseek-ai/dsh-client-resources/client'
+import type { LocaleKey } from './locales.ts'
 import type { Translate } from './draft.ts'
 
 /** The session face operations the plugin needs on a retained generation. */
@@ -32,6 +39,14 @@ export interface SessionSummary {
   readonly displayTitle?: string
 }
 
+/** Options accepted when retaining one session generation (DSH 0.3.0 shape). */
+export interface SessionRetainOptions {
+  readonly source: SessionReferenceSource
+  readonly connection?: boolean
+  readonly facets?: Readonly<Partial<Record<SessionRetainFacet, true>>>
+  readonly signal?: AbortSignal
+}
+
 /** Session catalog and fork/retain operations used by the plugin. */
 export interface SessionsService {
   readonly list: {
@@ -43,18 +58,26 @@ export interface SessionsService {
     readonly atSeq?: number
     readonly increaseTitle?: boolean
   }): Promise<string>
-  retain(target: string, options: { readonly source: string; readonly signal?: AbortSignal }): SessionReference
+  retain(target: string, options: SessionRetainOptions): SessionReference
   scope(sessionId: string): Context | undefined
 }
+
+/** One right-sidebar tab record, as the close handler receives it (DSH 0.3.0 `TabRecord`). */
+export interface TabRecord {
+  readonly id: string
+  readonly kind: string
+  readonly contentId: string
+  readonly title: string
+}
+
+/** Per-kind close hook; runs before the tab is removed. */
+export type SidebarRightCloseHandler = (sessionId: string, tab: TabRecord) => void
 
 /** The on-screen Session, resource opening, and tab-close cleanup. */
 export interface SidebarRightService {
   readonly mounted: { getSnapshot(): string | undefined }
   openResource(address: string, options?: { readonly preferNewPane?: boolean }): void
-  registerCloseHandler(
-    kind: string,
-    handler: (sessionId: string, tab: { readonly contentId: string; readonly kind: string }) => void,
-  ): () => void
+  registerCloseHandler(kind: string, handler: SidebarRightCloseHandler): () => void
 }
 
 /** Static declaration of one right-sidebar tab type. */
@@ -72,12 +95,17 @@ export interface SidebarRightTabsService {
   register(definition: TabTypeDefinition): () => void
 }
 
+/** Value streamed for one side-ask tab resource. */
+export interface AskAsideResource {
+  readonly reference: SessionReference
+}
+
 /** One frame produced by a resource provider. */
-export type ResourceFrame = { readonly ok: true; readonly value: unknown }
+export type ResourceFrame = { readonly ok: true; readonly value: AskAsideResource }
 
 /** One resource protocol provider. */
 export interface ResourceProvider {
-  readonly protocol: string
+  readonly protocol: ResourceProtocol
   open(address: string, context: { readonly signal: AbortSignal }): AsyncIterable<ResourceFrame>
 }
 
@@ -111,7 +139,7 @@ export interface SessionInputFacade {
 /** Conversation service's input registry. */
 export interface ConversationInputResolver {
   for(scope: Context): SessionInputFacade
-  requestDraftInitialization(binding: SessionBinding, options: { readonly prompt?: string }): string
+  requestDraftInitialization(binding: SessionBinding, options: DraftInitializationOptions): string
 }
 
 /** Scope-addressed conversation service. */
@@ -136,6 +164,7 @@ export interface UiConversationService {
 /** Workspace navigation operations used for Session lifecycle cleanup. */
 export interface UiWorkspaceService {
   archiveSession(sessionId: string, options?: { readonly stopActivity?: boolean }): Promise<void>
+  openWorkspace(workspaceId: string, adopt: (sessionId: string) => void): Promise<void>
 }
 
 /** Locale service face. */
@@ -147,8 +176,14 @@ export interface LocaleService {
   ): () => void
 }
 
-/** The Client context with the services this plugin requires. */
-export interface DshClientContext extends Context {
+/**
+ * The Client context with the services this plugin requires.
+ *
+ * Deliberately not `extends Context`: importing the 0.3.x service types
+ * declaration-merges their full interfaces onto Cordis's `Context`, while this
+ * adapter spells only the members the plugin actually calls.
+ */
+export interface DshClientContext {
   readonly sessions: SessionsService
   readonly sidebarRight: SidebarRightService
   readonly sidebarRightTabs: SidebarRightTabsService
@@ -167,4 +202,23 @@ export interface DshClientContext extends Context {
  */
 export function asDshClient(ctx: Context): DshClientContext {
   return ctx as unknown as DshClientContext
+}
+
+declare module '@deepseek-ai/dsh-api-session-controller/client' {
+  interface SessionReferenceSourceMap {
+    /** References retained by this plugin's resource provider and fork-title work. */
+    webAskAside: unknown
+  }
+}
+
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+  interface ResourceProtocolMap {
+    /** One live side-ask tab: the retained fork handed to the tab's SessionProvider. */
+    askaside: AskAsideResource
+  }
+
+  interface LocaleNamespaceMap {
+    /** Copy owned by this plugin. */
+    webAskAside: LocaleKey
+  }
 }
