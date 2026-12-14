@@ -317,9 +317,13 @@ async function main() {
     const result = JSON.parse(await ui.evaluate(`JSON.stringify({
       tabs: [...document.querySelectorAll('[data-rightbar-col] [data-sidebar-right-tab]')].map((element) => element.innerText.replace(/\\s+/g, ' ').slice(0, 80)),
       editor: (() => { var element = document.querySelector('[data-rightbar-col] [contenteditable="true"]'); return element === null ? null : element.innerText; })(),
+      sideTurns: document.querySelectorAll('[data-rightbar-col] [data-chat-turn]').length,
+      sideText: (() => { var element = document.querySelector('[data-rightbar-col]'); return element === null ? '' : element.innerText; })(),
       mainTurns: document.querySelectorAll('[data-conversation-scroll]')[0]?.querySelectorAll('[data-chat-turn]').length ?? -1,
     })`))
     assert(result.tabs.length > 0, 'right-sidebar tab did not open')
+    assert(result.sideTurns > 0, `side conversation did not render inherited history: turns=${result.sideTurns}`)
+    assert(result.sideText.includes('fixture 回答'), `side conversation does not contain the inherited answer: ${JSON.stringify(result.sideText.slice(0, 200))}`)
     assert(typeof result.editor === 'string' && (result.editor.includes('关于这段内容：') || result.editor.includes('About this passage:')), `composer was not seeded: ${JSON.stringify(result.editor)}`)
     assert(result.editor.includes('fixture 回答'), `composer does not contain the quoted passage: ${JSON.stringify(result.editor)}`)
     assert(result.mainTurns === mainTurns, `parent transcript changed: ${mainTurns} -> ${result.mainTurns}`)
