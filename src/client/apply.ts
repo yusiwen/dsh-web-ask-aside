@@ -174,7 +174,13 @@ export function applyWebAskAside(ctx: Context): void {
           const parsed = parseAddress(resourceAddress)
           if (parsed === undefined) throw new Error(`dsh-web-ask-aside: invalid resource address "${resourceAddress}"`)
           if (signal.aborted) return
-          const reference = client.sessions.retain(parsed.childId, { source: SOURCE, signal })
+          const reference = client.sessions.retain(parsed.childId, {
+            source: SOURCE,
+            // DSH 0.3.x assembles Conversation content only while a reference
+            // retains the conversation facet; the tab body renders that content.
+            facets: { conversation: true },
+            signal,
+          })
           try {
             // Start seeding before the first frame so it never waits for a
             // consumer pull; the frame itself must not wait for history.
@@ -254,7 +260,16 @@ export function applyWebAskAside(ctx: Context): void {
   ctx.effect(
     () =>
       client.slots.inject('askaside.conversation', () =>
-        client.slots.register({ name: 'askaside.conversation' }, SideAskConversationPanel),
+        client.slots.register(
+          {
+            name: 'askaside.conversation',
+            inject: () => ({
+              openWorkspace: (workspaceId: string, adopt: (sessionId: string) => void): Promise<void> =>
+                client.uiWorkspace.openWorkspace(workspaceId, adopt),
+            }),
+          },
+          SideAskConversationPanel,
+        ),
       ),
     'web-ask-aside: conversation panel',
   )

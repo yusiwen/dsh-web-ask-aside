@@ -2,7 +2,13 @@ import type { Context } from '@deepseek-ai/cordis'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { applyWebAskAside } from '../../src/client/apply.ts'
 import { addressFor } from '../../src/client/address.ts'
-import type { ResourceProvider, SessionBinding, TabTypeDefinition } from '../../src/client/dsh.ts'
+import type {
+  ResourceProvider,
+  SessionBinding,
+  SessionRetainOptions,
+  SidebarRightCloseHandler,
+  TabTypeDefinition,
+} from '../../src/client/dsh.ts'
 
 interface OverlayOptions {
   readonly name: string
@@ -33,7 +39,9 @@ describe('applyWebAskAside', () => {
   let mounted: string | undefined
   let renameCalls: string[]
   let archiveCalls: string[]
-  let closeHandler: ((sessionId: string, tab: { readonly contentId: string; readonly kind: string }) => void) | undefined
+  let workspaceOpens: string[]
+  let retainCalls: { readonly target: string; readonly options: SessionRetainOptions }[]
+  let closeHandler: SidebarRightCloseHandler | undefined
 
   const fake = () => ({
     effect: (callback: () => (() => void) | void) => {
@@ -84,7 +92,8 @@ describe('applyWebAskAside', () => {
         forkArgs = options
         return 'child'
       },
-      retain: () => {
+      retain: (target: string, options: SessionRetainOptions) => {
+        retainCalls.push({ target, options })
         const reference = {
           ready: Promise.resolve({
             sessionId: 'child',
@@ -107,10 +116,7 @@ describe('applyWebAskAside', () => {
       openResource: (address: string, options?: { readonly preferNewPane?: boolean }) => {
         opened = options === undefined ? { address } : { address, options }
       },
-      registerCloseHandler: (
-        _kind: string,
-        handler: (sessionId: string, tab: { readonly contentId: string; readonly kind: string }) => void,
-      ) => {
+      registerCloseHandler: (_kind: string, handler: SidebarRightCloseHandler) => {
         closeHandler = handler
         return () => {}
       },
@@ -118,6 +124,9 @@ describe('applyWebAskAside', () => {
     uiWorkspace: {
       archiveSession: async (sessionId: string) => {
         archiveCalls.push(sessionId)
+      },
+      openWorkspace: async (workspaceId: string) => {
+        workspaceOpens.push(workspaceId)
       },
     },
     uiConversation: {
@@ -150,6 +159,8 @@ describe('applyWebAskAside', () => {
     mounted = 'parent'
     renameCalls = []
     archiveCalls = []
+    workspaceOpens = []
+    retainCalls = []
     closeHandler = undefined
     vi.useFakeTimers()
   })
@@ -187,6 +198,13 @@ describe('applyWebAskAside', () => {
     const first = await iterator?.next()
     expect(first?.done).toBe(false)
     expect(first?.value?.ok).toBe(true)
+    expect(retainCalls).toEqual([
+      { target: 'child', options: { source: 'webAskAside' } },
+      {
+        target: 'child',
+        options: { source: 'webAskAside', facets: { conversation: true }, signal: expect.any(AbortSignal) },
+      },
+    ])
     await Promise.resolve()
     await Promise.resolve()
     expect(draftInit?.binding).toMatchObject({ sessionId: 'child' })
@@ -233,9 +251,28 @@ describe('applyWebAskAside', () => {
     await Promise.resolve()
     expect(renameCalls).toEqual(['Parent session（侧问）'])
     expect(closeHandler).toBeTypeOf('function')
-    closeHandler?.('parent', { contentId: addressFor('child', 'parent'), kind: 'askaside' })
+    closeHandler?.('parent', {
+      id: 'tab-child',
+      contentId: addressFor('child', 'parent'),
+      kind: 'askaside',
+      title: 'Ask aside',
+    })
     await Promise.resolve()
     expect(archiveCalls).toEqual(['child'])
+  })
+
+  it('delegates the side conversation workspace picker to uiWorkspace', async () => {
+    const context = fake()
+    applyWebAskAside(context as unknown as Context)
+    const panel = registrations.find((entry) => entry.options.name === 'askaside.conversation')
+    if (panel === undefined) throw new Error('conversation panel not registered')
+    const inject = (panel.options as unknown as { inject?: () => Record<string, unknown> }).inject
+    if (inject === undefined) throw new Error('conversation panel inject missing')
+    const injected = inject() as {
+      openWorkspace: (workspaceId: string, adopt: (sessionId: string) => void) => Promise<void>
+    }
+    await injected.openWorkspace('workspace-1', () => {})
+    expect(workspaceOpens).toEqual(['workspace-1'])
   })
 
   it('registers the tab type and title with the parent title', () => {
