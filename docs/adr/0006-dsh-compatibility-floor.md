@@ -1,9 +1,13 @@
 # ADR-0006 — Declare a narrow DSH 0.2.x compatibility floor
 
-- **Status:** accepted
+- **Status:** superseded
 - **Date:** 2026-10-21
 - **Supersedes:** —
-- **Superseded by:** —
+- **Superseded by:** [ADR-0008](0008-dsh-030-compatibility.md)
+
+> Superseded on 2026-12-14: the range this record declared stopped at `<0.3.0-0`,
+> which the 0.3.x port in ADR-0008 replaces. The historical decision below is kept
+> unchanged.
 
 ## Context
 

@@ -124,9 +124,9 @@ being read.
 
 ## Constraints
 
-- DSH `>=0.2.1-rc.2 <0.3.0-0`; the client APIs are pre-1.0 and may change between
-  minor releases.
-- Node `^22.19.0 || >=24.0.0`; React 18 comes from the DSH Web module table.
+- DSH `>=0.2.1-rc.2 <0.4.0-0`, verified against `0.2.1-rc.2` and `0.3.0-rc.1`; the
+  client APIs are pre-1.0 and may change between minor releases.
+- Node `^22.19.0 || >=24.0.0`; React 19 comes from the DSH Web module table.
 - No runtime dependency beyond React and DSH; the client bundle must not bundle
   `react`, `react/*`, or `@deepseek-ai/*`.
 - The package name is `dsh-web-ask-aside`; the browser module id must equal it.

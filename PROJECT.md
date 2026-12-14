@@ -49,6 +49,7 @@ A slice is done when:
 | S4 | Packable and installable artifact | R7 | `pnpm run check` exits 0 | done |
 | S5 | Browser end-to-end check against a fixture DSH home | R1, R3, R4 | `pnpm run test:e2e` exits 0 | done |
 | S6 | Fork title suffix and archive on tab close | R9, R10 | `pnpm run test:e2e` exits 0 | done |
+| S7 | DSH 0.3.x compatibility port | R1–R10, constraints | `pnpm run check && pnpm run test:e2e` exits 0 | done |
 
 ## Verification log
 
@@ -71,6 +72,9 @@ A slice is done when:
 | 2026-10-21 | `npm view dsh-web-ask-aside@0.2.0 dist.attestations` | 0 | OIDC-published, SLSA v1 provenance, `latest` = 0.2.0 |
 | 2026-10-21 | release workflow `39566362610` (`v0.2.0`) | 0 | `Publish to npm` ran via OIDC, provenance signed, `annotations=0` |
 | 2026-10-21 | `E2E_PACKAGE=dsh-web-ask-aside@0.2.0 pnpm run test:e2e` | 0 | published 0.2.0 tarball, `E2E PASS` (title suffix + archive on close) |
+| 2026-12-14 | `pnpm run check` | 0 | typecheck, lint, build, 24 unit tests, publint |
+| 2026-12-14 | `pnpm run test:e2e` | 0 | DSH `0.3.0-rc.1`, `E2E PASS`: boot, trigger, quoted draft, title suffix, archive on close, parent unchanged, no console errors |
+| 2026-12-14 | `npm pack --dry-run --ignore-scripts` | 0 | 12 runtime files, 0.2.1 artifact |
 
 ## Decision log
 
@@ -81,19 +85,20 @@ A slice is done when:
 | [0003](docs/adr/0003-durable-fork-semantics.md) | Durable fork, not a temporary overlay Session | accepted |
 | [0004](docs/adr/0004-public-extension-surface.md) | Public Client extension points, isolated DOM adapter | accepted |
 | [0005](docs/adr/0005-npm-only-distribution.md) | npm-only distribution in 0.1.0 | accepted |
-| [0006](docs/adr/0006-dsh-compatibility-floor.md) | DSH 0.2.1-rc.2 compatibility floor | accepted |
+| [0006](docs/adr/0006-dsh-compatibility-floor.md) | DSH 0.2.1-rc.2 compatibility floor | superseded by 0008 |
 | [0007](docs/adr/0007-side-ask-title-and-archive.md) | Pin a localized fork title and archive on tab close | accepted |
+| [0008](docs/adr/0008-dsh-030-compatibility.md) | Extend the DSH compatibility line to 0.3.x | accepted |
 
 ## Environments
 
 | Environment | URL / target | Deploy command | Notes |
 | :--- | :--- | :--- | :--- |
 | local | this checkout | `pnpm run build && dsh plugin --profile web add link:"$PWD"` | development profile only |
-| prod | npm `dsh-web-ask-aside@0.2.0` + GitHub release `v0.2.0` | tag `v*` → release workflow OIDC; 0.1.0 was the staged-publish bootstrap | rollback: see `docs/deploy.md`; provenance verified for 0.1.1 and 0.2.0 |
+| prod | npm `dsh-web-ask-aside@0.2.0` + GitHub release `v0.2.0`; `0.2.1` is prepared, not yet published | tag `v*` → release workflow OIDC; 0.1.0 was the staged-publish bootstrap | rollback: see `docs/deploy.md`; provenance verified for 0.1.1 and 0.2.0 |
 
 ## Resume
 
 1. `bash scripts/workflow-check.sh .` — read the failures first.
 2. `pnpm install && pnpm run check` — the current gate.
-3. Current focus: maintenance; `0.2.0` is the current OIDC release with provenance. Optional follow-up is deprecating the `0.0.0-stage` placeholder.
+3. Current focus: `0.2.1` is prepared for DSH `0.3.0-rc.1` and awaits maintainer merge, tag, and OIDC publish. `0.2.0` remains the published release. Optional follow-up is deprecating the `0.0.0-stage` placeholder.
 4. Known blockers: None.

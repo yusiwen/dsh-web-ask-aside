@@ -90,3 +90,11 @@
   the fork title carries the localized marker and closing the side tab archives it.
 - The `0.1.0` checklist above remains the P5 baseline; the `0.2.0` change has no data
   migration and archiving stays reversible.
+
+## 0.2.1 — DSH 0.3.x compatibility (prepared, not released)
+
+- Prepared on 2026-12-14 for DSH `0.3.0-rc.1`; the tag-triggered release run and the
+  published-tarball smoke test are pending the maintainer's tag.
+- No data migration: the plugin stores no data and side-ask Sessions are ordinary
+  forked Sessions.
+- Rollback for `0.2.1` follows the same `npm deprecate` plus fixed-patch flow above.
