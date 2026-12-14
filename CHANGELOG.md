@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.1 — 2026-12-14
+
+- Loads on DSH 0.3.x: `engines.dsh` and every `@deepseek-ai/dsh-*` peer range now
+  accept `>=0.2.1-rc.2 <0.4.0-0`; development and CI types target `0.3.0-rc.1`.
+- The side-ask resource now retains the `conversation` facet, so DSH 0.3.x
+  assembles the forked conversation inside the tab instead of showing an empty one.
+- The embedded Conversation occurrence supplies the workspace-selection handler that
+  the DSH 0.3.x Conversation content contract requires.
+- The plugin's session-reference source, resource protocol, and locale namespace are
+  declared through the public 0.3.x `/client` declaration merges.
+- Client tooling moves to React 19 types and runtime, matching the DSH 0.3.x browser
+  module table; the produced bundle still bundles no React copy.
+- Added unit coverage for the conversation facet, the workspace delegation, and the
+  embedded conversation props; the browser e2e passes against DSH `0.3.0-rc.1`.
+
 ## 0.2.0 — 2026-10-21
 
 - Fork titles now append a localized "ask aside" marker (`（侧问）` / ` (ask aside)`)
