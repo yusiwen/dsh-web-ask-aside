@@ -93,8 +93,8 @@ A side ask is a real fork, not a temporary overlay:
 
 ## Compatibility
 
-- DSH `>=0.2.1-rc.2 <0.4.0-0` (declared in `engines.dsh`; verified on
-  `0.2.1-rc.2` and `0.3.0-rc.1`).
+- DSH `>=0.2.1-rc.2 <0.5.0-0` (declared in `engines.dsh`; verified on
+  `0.2.1-rc.2`, `0.3.0-rc.1`, and `0.4.0-alpha.1`).
 - Node `^22.19.0 || >=24.0.0`.
 - React 19 from the DSH Web module table; React is never bundled.
 
