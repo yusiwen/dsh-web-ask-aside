@@ -159,10 +159,18 @@ export interface ConversationService {
   readonly input: ConversationInputResolver
 }
 
-/** Minimal Chat target snapshot used to cut the fork at a turn boundary (DSH 0.4.0 Timeline). */
+/**
+ * Minimal Chat target snapshot used to cut the fork at a turn boundary.
+ *
+ * DSH 0.4.x publishes the Conversation timeline. The declared compatibility floor
+ * also includes 0.2.1-rc.2 and 0.3.0-rc.1, whose Chat has only `legacy.turnEnds`.
+ */
 export interface ChatSnapshot {
-  readonly timeline: {
+  readonly timeline?: {
     readonly turns: ReadonlyMap<number, { readonly end?: { readonly seq: number } }>
+  }
+  readonly legacy?: {
+    readonly turnEnds?: ReadonlyMap<number, number>
   }
 }
 

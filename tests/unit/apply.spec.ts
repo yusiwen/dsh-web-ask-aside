@@ -48,7 +48,9 @@ describe('applyWebAskAside', () => {
   let retainCalls: { readonly target: string; readonly options: SessionRetainOptions }[]
   let closeHandler: SidebarRightCloseHandler | undefined
 
-  const fake = (overrides: { readonly turns?: TimelineTurns } = {}) => ({
+  const fake = (
+    overrides: { readonly turns?: TimelineTurns; readonly legacyTurns?: ReadonlyMap<number, number> } = {},
+  ) => ({
     effect: (callback: () => (() => void) | void) => {
       const dispose = callback()
       return typeof dispose === 'function' ? dispose : () => {}
@@ -137,12 +139,15 @@ describe('applyWebAskAside', () => {
     uiConversation: {
       binding: () => ({
         target: () => ({
-          getSnapshot: () => ({
-            timeline: {
-              turnOrder: [...(overrides.turns ?? defaultTurns).keys()],
-              turns: overrides.turns ?? defaultTurns,
-            },
-          }),
+          getSnapshot: () =>
+            overrides.legacyTurns === undefined
+              ? {
+                  timeline: {
+                    turnOrder: [...(overrides.turns ?? defaultTurns).keys()],
+                    turns: overrides.turns ?? defaultTurns,
+                  },
+                }
+              : { legacy: { turnEnds: overrides.legacyTurns } },
         }),
       }),
     },
@@ -250,6 +255,15 @@ describe('applyWebAskAside', () => {
 
     await ask?.({ text: 'still streaming', turn: 3 })
     expect(forkArgs).toEqual({ sessionId: 'parent' })
+  })
+
+  it('keeps the legacy turn-end fallback for the pre-0.4 compatibility floor', async () => {
+    const context = fake({ legacyTurns: new Map([[3, 42]]) })
+    applyWebAskAside(context as unknown as Context)
+    const ask = overlayAsk()
+
+    await ask?.({ text: 'legacy snapshot', turn: 3 })
+    expect(forkArgs).toEqual({ sessionId: 'parent', atSeq: 42 })
   })
 
   it('forks at the latest completed turn when no turn is known', async () => {
