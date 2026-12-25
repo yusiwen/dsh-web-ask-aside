@@ -51,7 +51,9 @@ being read.
   turn is still open, it forks at the latest completed turn and the passage is quoted
   into the draft.
 - **Acceptance:** `pnpm vitest run tests/unit/apply.spec.ts` exits 0, asserting the
-  turn-end seq and the no-turn fallback.
+  cut from the Conversation timeline (`timeline.turns.get(turn).end.seq`), the
+  fallback to `legacy.turnEnds` for older declared DSH releases without a timeline,
+  and the no-turn/open-turn fallback.
 - **Priority:** must
 
 ### R3 — Side conversation in the right sidebar
@@ -124,8 +126,9 @@ being read.
 
 ## Constraints
 
-- DSH `>=0.2.1-rc.2 <0.4.0-0`, verified against `0.2.1-rc.2` and `0.3.0-rc.1`; the
-  client APIs are pre-1.0 and may change between minor releases.
+- DSH `>=0.2.1-rc.2 <0.5.0-0`, verified against `0.2.1-rc.2`, `0.3.0-rc.1`, and
+  `0.4.0-alpha.1`; the client APIs are pre-1.0 and may change between minor
+  releases.
 - Node `^22.19.0 || >=24.0.0`; React 19 comes from the DSH Web module table.
 - No runtime dependency beyond React and DSH; the client bundle must not bundle
   `react`, `react/*`, or `@deepseek-ai/*`.

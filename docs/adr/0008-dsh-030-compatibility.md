@@ -1,9 +1,13 @@
 # ADR-0008 — Extend the DSH compatibility line to 0.3.x
 
-- **Status:** accepted
+- **Status:** superseded
 - **Date:** 2026-12-14
 - **Supersedes:** [ADR-0006](0006-dsh-compatibility-floor.md)
-- **Superseded by:** —
+- **Superseded by:** [ADR-0009](0009-dsh-040-compatibility.md)
+
+> Superseded on 2026-12-25: the range this record declared stopped at `<0.4.0-0`,
+> which the 0.4.x port in ADR-0009 replaces. The historical decision below is kept
+> unchanged.
 
 ## Context
 
