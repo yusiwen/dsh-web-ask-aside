@@ -27,6 +27,11 @@ interface Registration {
   readonly component: unknown
 }
 
+type TimelineTurns = ReadonlyMap<number, { readonly end?: { readonly seq: number } }>
+
+/** Turns used by the default fake Chat snapshot. */
+const defaultTurns: TimelineTurns = new Map([[3, { end: { seq: 42 } }]])
+
 describe('applyWebAskAside', () => {
   let registrations: Registration[]
   let resourceProviders: ResourceProvider[]
@@ -43,7 +48,7 @@ describe('applyWebAskAside', () => {
   let retainCalls: { readonly target: string; readonly options: SessionRetainOptions }[]
   let closeHandler: SidebarRightCloseHandler | undefined
 
-  const fake = () => ({
+  const fake = (overrides: { readonly turns?: TimelineTurns } = {}) => ({
     effect: (callback: () => (() => void) | void) => {
       const dispose = callback()
       return typeof dispose === 'function' ? dispose : () => {}
@@ -132,7 +137,12 @@ describe('applyWebAskAside', () => {
     uiConversation: {
       binding: () => ({
         target: () => ({
-          getSnapshot: () => ({ legacy: { turnEnds: new Map([[3, 42]]) } }),
+          getSnapshot: () => ({
+            timeline: {
+              turnOrder: [...(overrides.turns ?? defaultTurns).keys()],
+              turns: overrides.turns ?? defaultTurns,
+            },
+          }),
         }),
       }),
     },
@@ -178,7 +188,7 @@ describe('applyWebAskAside', () => {
   }
 
 
-  it('forks at the selected turn, opens the pane, and seeds the quote', async () => {
+  it("forks at the selected turn's timeline end, opens the pane, and seeds the quote", async () => {
     const context = fake()
     applyWebAskAside(context as unknown as Context)
     const ask = overlayAsk()
@@ -212,6 +222,34 @@ describe('applyWebAskAside', () => {
     controller.abort()
     await iterator?.next()
     expect(released).toBe(2)
+  })
+
+  it('reads the fork cut from timeline.turns.get(turn).end.seq', async () => {
+    const context = fake({
+      turns: new Map([
+        [5, { end: { seq: 17 } }],
+        [6, { end: { seq: 29 } }],
+      ]),
+    })
+    applyWebAskAside(context as unknown as Context)
+    const ask = overlayAsk()
+
+    await ask?.({ text: 'selected from turn five', turn: 5 })
+    expect(forkArgs).toEqual({ sessionId: 'parent', atSeq: 17 })
+  })
+
+  it('forks at the latest completed turn while the selected turn has no end', async () => {
+    const context = fake({
+      turns: new Map([
+        [3, {}],
+        [4, { end: { seq: 51 } }],
+      ]),
+    })
+    applyWebAskAside(context as unknown as Context)
+    const ask = overlayAsk()
+
+    await ask?.({ text: 'still streaming', turn: 3 })
+    expect(forkArgs).toEqual({ sessionId: 'parent' })
   })
 
   it('forks at the latest completed turn when no turn is known', async () => {

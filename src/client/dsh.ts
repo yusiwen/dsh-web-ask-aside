@@ -3,17 +3,21 @@
  *
  * This is the deliberate adapter layer: the plugin depends on public Client
  * extension points, and this file is the only place that spells their shapes.
- * The shapes were verified against DSH 0.3.0-rc.1: session references are
- * source-labelled, resources are typed by a declared protocol, and slot copy is
- * typed by a declared locale namespace. The declaration merges at the bottom
- * register those plugin-owned identities through the public `/client` entries,
- * which is the documented 0.3.x extension path.
+ * The shapes were verified against DSH 0.4.0-alpha.1: session references are
+ * source-labelled, resources are typed by a declared protocol and stream the
+ * protocol's value through `RemoteResult` frames, slot copy is typed by a declared
+ * locale namespace, and Chat publishes its fork boundaries through the public
+ * Conversation timeline. The declaration merges at the bottom register the
+ * plugin-owned identities through the public `/client` entries.
  */
 import type { ComponentType } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
 import type { SessionReferenceSource, SessionRetainFacet } from '@deepseek-ai/dsh-api-session-controller/client'
-import type { DraftInitializationOptions } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { ResourceProtocol } from '@deepseek-ai/dsh-client-resources/client'
+import type { DraftInitializationOptions, DraftInitializationResult } from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type {
+  ResourceProtocol,
+  ResourceProtocolMap as DshResourceProtocolMap,
+} from '@deepseek-ai/dsh-client-resources/client'
 import type { LocaleKey } from './locales.ts'
 import type { Translate } from './draft.ts'
 
@@ -39,7 +43,7 @@ export interface SessionSummary {
   readonly displayTitle?: string
 }
 
-/** Options accepted when retaining one session generation (DSH 0.3.0 shape). */
+/** Options accepted when retaining one session generation (DSH 0.4.0 shape). */
 export interface SessionRetainOptions {
   readonly source: SessionReferenceSource
   readonly connection?: boolean
@@ -62,7 +66,7 @@ export interface SessionsService {
   scope(sessionId: string): Context | undefined
 }
 
-/** One right-sidebar tab record, as the close handler receives it (DSH 0.3.0 `TabRecord`). */
+/** One right-sidebar tab record, as the close handler receives it (DSH 0.4.0 `TabRecord`). */
 export interface TabRecord {
   readonly id: string
   readonly kind: string
@@ -100,18 +104,23 @@ export interface AskAsideResource {
   readonly reference: SessionReference
 }
 
-/** One frame produced by a resource provider. */
-export type ResourceFrame = { readonly ok: true; readonly value: AskAsideResource }
+/** One frame produced by a resource provider (the DSH `RemoteResult` union). */
+export type ResourceFrame<Value = AskAsideResource> =
+  | { readonly ok: true; readonly value: Value }
+  | { readonly ok: false; readonly error: unknown }
 
-/** One resource protocol provider. */
-export interface ResourceProvider {
-  readonly protocol: ResourceProtocol
-  open(address: string, context: { readonly signal: AbortSignal }): AsyncIterable<ResourceFrame>
+/** One resource protocol provider, generic over the protocol it serves (DSH 0.4.0 shape). */
+export interface ResourceProvider<P extends ResourceProtocol = ResourceProtocol> {
+  readonly protocol: P
+  open(
+    address: string,
+    context: { readonly signal: AbortSignal },
+  ): AsyncIterable<ResourceFrame<DshResourceProtocolMap[P]>>
 }
 
 /** Client resource registry. */
 export interface ResourcesService {
-  register(provider: ResourceProvider): () => void
+  register<P extends ResourceProtocol>(provider: ResourceProvider<P>): () => void
 }
 
 /** Options accepted by the slot registry. */
@@ -139,7 +148,10 @@ export interface SessionInputFacade {
 /** Conversation service's input registry. */
 export interface ConversationInputResolver {
   for(scope: Context): SessionInputFacade
-  requestDraftInitialization(binding: SessionBinding, options: DraftInitializationOptions): string
+  requestDraftInitialization(
+    binding: SessionBinding,
+    options: DraftInitializationOptions,
+  ): DraftInitializationResult
 }
 
 /** Scope-addressed conversation service. */
@@ -147,10 +159,10 @@ export interface ConversationService {
   readonly input: ConversationInputResolver
 }
 
-/** Minimal Chat target snapshot used to cut the fork at a turn boundary. */
+/** Minimal Chat target snapshot used to cut the fork at a turn boundary (DSH 0.4.0 Timeline). */
 export interface ChatSnapshot {
-  readonly legacy?: {
-    readonly turnEnds?: ReadonlyMap<number, number>
+  readonly timeline: {
+    readonly turns: ReadonlyMap<number, { readonly end?: { readonly seq: number } }>
   }
 }
 
@@ -164,7 +176,11 @@ export interface UiConversationService {
 /** Workspace navigation operations used for Session lifecycle cleanup. */
 export interface UiWorkspaceService {
   archiveSession(sessionId: string, options?: { readonly stopActivity?: boolean }): Promise<void>
-  openWorkspace(workspaceId: string, adopt: (sessionId: string) => void): Promise<void>
+  openWorkspace(
+    workspaceId: string,
+    beforeOpen?: (sessionId: string) => void,
+    options?: { readonly agentPreset?: string },
+  ): Promise<void>
 }
 
 /** Locale service face. */
@@ -179,7 +195,7 @@ export interface LocaleService {
 /**
  * The Client context with the services this plugin requires.
  *
- * Deliberately not `extends Context`: importing the 0.3.x service types
+ * Deliberately not `extends Context`: importing the 0.4.x service types
  * declaration-merges their full interfaces onto Cordis's `Context`, while this
  * adapter spells only the members the plugin actually calls.
  */
