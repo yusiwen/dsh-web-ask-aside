@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.2 — 2026-12-25
+
+- Loads on DSH 0.4.x: `engines.dsh` and every `@deepseek-ai/dsh-*` peer range now
+  accept `>=0.2.1-rc.2 <0.5.0-0`; development and CI types target
+  `0.4.0-alpha.1` and Cordis `~4.2.2-alpha.3`, with React 19.3.1 unchanged.
+- The fork cut follows DSH 0.4.0's public Conversation timeline:
+  `snapshot.timeline.turns.get(turn).end?.seq` replaces the removed Chat
+  `legacy.turnEnds`; an open or unknown turn still falls back to the latest
+  completed turn.
+- The resource-provider adapter is generic over its protocol and streams
+  `RemoteResult` frames; the draft-initialization return type matches 0.4.0.
+- Re-verified the remaining 0.4.0 Client contracts this plugin uses (sessions
+  fork/retain, sidebar close handler, Workspace archive/open, Conversation
+  content workspace selection, locale and slot declaration merges) and all
+  eight existing `dsh.client.inject` packages.
+- Unit coverage asserts the timeline cut and the open-turn fallback; the
+  browser e2e passes against DSH `0.4.0-alpha.1`.
+
 ## 0.2.1 — 2026-12-14
 
 - Loads on DSH 0.3.x: `engines.dsh` and every `@deepseek-ai/dsh-*` peer range now
