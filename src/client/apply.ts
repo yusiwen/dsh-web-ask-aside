@@ -123,8 +123,11 @@ export function applyWebAskAside(ctx: Context): void {
     if (turn !== undefined && Number.isSafeInteger(turn)) {
       try {
         const chat = client.uiConversation.binding(binding).target('chat').getSnapshot()
-        const end = chat?.timeline?.turns?.get(turn)?.end
-        if (end !== undefined && Number.isSafeInteger(end.seq)) atSeq = end.seq
+        const cut =
+          chat?.timeline !== undefined
+            ? chat.timeline.turns.get(turn)?.end?.seq
+            : chat?.legacy?.turnEnds?.get(turn)
+        if (cut !== undefined && Number.isSafeInteger(cut)) atSeq = cut
       } catch (failure) {
         console.warn('[web-ask-aside] chat timeline unavailable; forking at the latest completed turn', failure)
       }
